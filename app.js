@@ -33,7 +33,10 @@ app.listen(port, () => {
 
 
 // mongodb
-mongoose.connect(config.mongodbUri);
+mongoose.connect(config.mongodbUri, {
+	useNewUrlParser: true,
+	useUnifiedTopology: true
+});
 const db = mongoose.connection;
 db.on('error', console.error);
 db.once('open', () => {

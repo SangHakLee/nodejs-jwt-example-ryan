@@ -11,13 +11,13 @@ exports.register = (req, res) => {
 	let newUser  = null;
 
 	if ( !username ) {
-		return res.status(403).json({
+		return res.status(400).json({
 			success : false,
 			message : 'username is empty !'
 		});
 	}
 	if ( !password ) {
-		return res.status(403).json({
+		return res.status(400).json({
 			success : false,
 			message : 'password is empty !'
 		});
@@ -74,13 +74,13 @@ exports.login = (req, res) => {
 	const password = req.body.password;
 
 	if ( !username ) {
-		return res.status(403).json({
+		return res.status(400).json({
 			success : false,
 			message : 'username is empty !'
 		});
 	}
 	if ( !password ) {
-		return res.status(403).json({
+		return res.status(400).json({
 			success : false,
 			message : 'password is empty !'
 		});
@@ -88,11 +88,13 @@ exports.login = (req, res) => {
 
 	const secret = req.app.get('jwt-secret'); // app.js 에서 set 한 변수
 
-	const check = (user) => {
+	const check = async (user) => {
 		if ( !user ) {
 			throw new Error('Login fail, no user'); // user 가 없는 경우
 		}
-		if ( !user.verify(password) ) { // verify() mongoose methods
+
+		const isValid = await user.verify(password); // verify() mongoose methods
+		if ( !isValid ) {
 			throw new Error('Login fail, password');
 		}
 
@@ -136,7 +138,7 @@ exports.login = (req, res) => {
 	};
 
 	const onError = (error) => {
-		res.status(403).json({
+		res.status(401).json({
 			message : error.message
 		});
 	};
@@ -151,7 +153,7 @@ exports.check = (req, res) => {
 
 	res.json({
 		success: true,
-		info : req.decodeed // 미들웨어에서 req.decodeed 에 정보 넘어줌
+		info : req.decoded // 미들웨어에서 req.decoded 에 정보 넘어줌
 	});
 
 	/** //middlewares/auth.js 에서 인증 관리하기 때문에 주석
@@ -170,9 +172,9 @@ exports.check = (req, res) => {
 		jwt.verify( // token, secret, [callback]
 			token,
 			req.app.get('jwt-secret'),
-			(err, decodeed) => {
+			(err, decoded) => {
 				if ( err ) reject(err);
-				resolve(decodeed);
+				resolve(decoded);
 			}
 		);
 	});

@@ -1,5 +1,6 @@
 const mongoose = require('mongoose');
 const Schema   = mongoose.Schema;
+const bcrypt   = require('bcrypt');
 
 // 사용자 스키마
 const Users = new Schema({
@@ -13,9 +14,13 @@ const Users = new Schema({
 
 
 // statics 은 스키마를 확장한다.
-Users.statics.create = function(username, password) {
+Users.statics.create = async function(username, password) {
+    const saltRounds = 10;
+    const hashedPassword = await bcrypt.hash(password, saltRounds);
+
     const user = new this({
-        username, password
+        username,
+        password: hashedPassword
     });
 
     return user.save(); // DB 저장
@@ -28,7 +33,7 @@ Users.statics.findOneByUsername = function(username) {
 };
 
 Users.methods.verify = function(password) {
-    return this.password === password;
+    return bcrypt.compare(password, this.password);
 };
 
 // Users 스키마의 admin 값을 true 로 
